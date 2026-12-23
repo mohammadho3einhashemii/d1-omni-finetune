@@ -13,6 +13,8 @@ D1-Omni is a decision model: instead of generating text, it picks from named opt
 
 Dataset handling is separated from training through **adapters**. To use a new dataset, you write one small adapter and update the config.
 
+On the tool-routing `test2` split, fine-tuning raised accuracy from **60.6% to 99.1%**.
+
 ## Features
 
 - Pluggable, auto-discovered dataset adapters
@@ -22,6 +24,7 @@ Dataset handling is separated from training through **adapters**. To use a new d
 - Best-epoch selection and temperature calibration on validation data
 - Accuracy, F1, NLL, ECE and confusion matrix reports
 - FP32 CPU baseline for the unmodified model
+- Colab notebook for running the workflow on a T4 GPU
 
 ## Architecture
 
@@ -85,7 +88,7 @@ Records look like `{"query": ..., "label": ..., "source": ..., "style": ...}`. O
 
 ## Tech Stack
 
-Python, PyTorch, Hugging Face Transformers, PEFT, Accelerate, NumPy, scikit-learn, PyYAML, tqdm.
+Python, PyTorch, Hugging Face Transformers, PEFT, Accelerate, NumPy, scikit-learn, PyYAML, tqdmو Google Colab.
 
 ## Project Structure
 
@@ -96,6 +99,8 @@ Python, PyTorch, Hugging Face Transformers, PEFT, Accelerate, NumPy, scikit-lear
 ├── requirements.txt
 ├── configs/
 │   └── default.yaml
+├── nootbooks
+│   └── d1_omni_fine_tune_colab.ipynb
 └── d1ft/
     ├── adapters/          # one module per dataset format
     │   ├── __init__.py
@@ -130,6 +135,7 @@ hf download stanley-nv/tool-routing-data --repo-type dataset \
 ```
 
 The pipeline was developed against PyTorch 2.15.0.
+
 
 ## Training
 
@@ -190,10 +196,30 @@ python evaluate_base.py --out outputs/base_test2
 python evaluate.py --run-dir outputs/tool-routing-v1 --data data/routing/test.jsonl
 ```
 
+### Results
+
+Test set: `test2`, 330 queries.
+
+| Metric | Base | Fine-tuned |
+|---|---:|---:|
+| Accuracy | 60.61% | **99.09%** |
+| Macro-F1 | 0.626 | **0.990** |
+| NLL (lower is better) | 1.145 | **0.045** |
+| ECE (lower is better) | 0.225 | **0.014** |
+| Correct predictions | 200 / 330 | **327 / 330** |
+
+NLL and ECE use the model's original temperature for the base model and a validation-fitted temperature (1.7) for the fine-tuned model.
+
+These scores come from synthetic data and may not carry over to real user traffic.
+
+## Google Colab
+You can run this project in Google Colab using a T4 GPU.
+
+[Colab Notebook](notebooks/d1_omni_fine_tune_colab.ipynb)
 
 ## Inference and Usage
 
-Route a single query with a finished run. Run this from the project root:
+Use the trained model to make predictions on new queries. Run this from the project root:
 
 ```python
 import torch
@@ -208,7 +234,7 @@ from d1ft.metrics import softmax
 from d1ft.model_loader import build_model, load_internals
 from d1ft.utils import load_pt, read_json
 
-run_dir = "outputs/tool-routing-v1"
+run_dir = "outputs/tool-routing-v1"             # specify the trained model's version
 device = "cuda" if torch.cuda.is_available() else "cpu"
 cfg = load_config("configs/default.yaml")
 calib = read_json(f"{run_dir}/calibration.json")
