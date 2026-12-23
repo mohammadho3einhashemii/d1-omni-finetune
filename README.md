@@ -1,3 +1,8 @@
+<p align="center">
+<img src="assets/banner.jpeg"
+     alt="D1-Omni Fine-Tune"
+     width="600">
+
 # D1-Omni Fine-Tune
 
 A modular, resumable pipeline for fine-tuning [D1-Omni-600M](https://huggingface.co/LiquidAI/d1-omni-600M) on text classification and routing tasks, with tool routing as the reference example.
