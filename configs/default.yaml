@@ -1,0 +1,49 @@
+paths:
+  output_dir: outputs
+  cache_dir: .cache
+
+data:
+  train_path: data/routing/train.jsonl
+  val_path: data/routing/validation.jsonl   # if null: carved from train using val_fraction
+  test_path: data/routing/test2.jsonl       # if null: split from train using test_fraction
+  test_fraction: 0.1
+  val_fraction: 0.1
+  split_seed: 42
+  adapter: tool_routing
+  adapter_module: null
+  question_key: route
+  max_length: 512
+
+model:
+  path: models/d1-omni-600M
+  question_type: choice
+  trust_remote_code: true
+  local_files_only: true
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+
+train:
+  epochs: 3
+  batch_size: 2              # effective batch = batch_size * grad_accum
+  grad_accum: 8
+  lr_lora: 2.0e-4
+  lr_head: 1.0e-4
+  weight_decay: 0.01
+  warmup_frac: 0.05
+  max_grad_norm: 1.0
+  precision: auto            # auto | bf16 | fp16 | fp32
+  val_eval_max: 6000
+  seed: 42
+  smoke: false
+
+runtime:
+  run_id: tool-routing-v1    # keep unchanged to resume the same experiment
+  save_steps: 100
+  keep_checkpoints: 2
+  eval_batch_size: 4
+  logging_steps: 50
+  num_workers: 0
+  device: cuda
